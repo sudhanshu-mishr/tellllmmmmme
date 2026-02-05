@@ -30,7 +30,7 @@ app.dependency_overrides[get_db] = override_get_db
 client = TestClient(app)
 
 def test_read_main():
-    response = client.get("/posts")
+    response = client.get("/api/posts")
     assert response.status_code == 200
     assert response.json() == []
 
@@ -43,7 +43,7 @@ def test_create_user():
         "onboarded": True,
         "joinedAt": 1234567890
     }
-    response = client.post("/users", json=user_data)
+    response = client.post("/api/users", json=user_data)
     assert response.status_code == 200
     assert response.json()["userId"] == "testuser1"
 
@@ -57,7 +57,7 @@ def test_create_post():
         "onboarded": True,
         "joinedAt": 1234567890
     }
-    client.post("/users", json=user_data)
+    client.post("/api/users", json=user_data)
 
     post_data = {
         "id": "post1",
@@ -68,7 +68,7 @@ def test_create_post():
         "category": "General",
         "timestamp": 1234567890
     }
-    response = client.post("/posts", json=post_data)
+    response = client.post("/api/posts", json=post_data)
     assert response.status_code == 200
     assert response.json()["text"] == "Hello World"
     assert response.json()["votedBy"] == {}
@@ -83,7 +83,7 @@ def test_vote_post():
         "onboarded": True,
         "joinedAt": 1234567890
     }
-    client.post("/users", json=user_data)
+    client.post("/api/users", json=user_data)
 
     post_data = {
         "id": "post2",
@@ -94,13 +94,13 @@ def test_vote_post():
         "category": "General",
         "timestamp": 1234567890
     }
-    client.post("/posts", json=post_data)
+    client.post("/api/posts", json=post_data)
 
     vote_data = {
         "userId": "testuser3",
         "vote_type": "up"
     }
-    response = client.post("/posts/post2/vote", json=vote_data)
+    response = client.post("/api/posts/post2/vote", json=vote_data)
     assert response.status_code == 200
     assert response.json()["upvotes"] == 1
     assert response.json()["votedBy"] == {"testuser3": "up"}
