@@ -1,13 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  getStoredUser, 
-  saveUser, 
-  getStoredPosts, 
-  savePosts,
-  getStoredChats,
-  saveChats
-} from './utils/storage';
+import { api } from './lib/api';
 import { Post, UserState, FeedTab, Category, ChatMessage } from './types';
 import Onboarding from './components/Onboarding';
 import PostCard from './components/PostCard';
@@ -28,10 +21,12 @@ import {
 } from 'lucide-react';
 import { TextScramble } from './components/ui/text-scramble';
 
+const USER_KEY = 'tellme_user_v3';
+
 const App: React.FC = () => {
-  const [user, setUser] = useState<UserState>(getStoredUser());
-  const [posts, setPosts] = useState<Post[]>(getStoredPosts());
-  const [chats, setChats] = useState<ChatMessage[]>(getStoredChats());
+  const [user, setUser] = useState<UserState | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [chats, setChats] = useState<ChatMessage[]>([]);
   const [activeTab, setActiveTab] = useState<FeedTab>(FeedTab.Trending);
   const [isPosting, setIsPosting] = useState(false);
   const [sharingPost, setSharingPost] = useState<Post | null>(null);
@@ -47,11 +42,65 @@ const App: React.FC = () => {
     localStorage.setItem('tellme_theme', theme);
   }, [theme]);
 
+  // Initial Data Fetch
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Load User
+        let currentUser: UserState;
+        const storedUserId = localStorage.getItem(USER_KEY);
+
+        if (storedUserId) {
+          try {
+             currentUser = await api.getUser(storedUserId);
+          } catch (e) {
+             // If user not found on backend (e.g. wiped db), create new
+             const newUser: UserState = {
+                userId: Math.random().toString(36).substring(2, 15),
+                username: null,
+                avatar: '🎭',
+                city: null,
+                onboarded: false,
+                joinedAt: Date.now()
+              };
+              currentUser = await api.createUser(newUser);
+              localStorage.setItem(USER_KEY, currentUser.userId);
+          }
+        } else {
+          const newUser: UserState = {
+            userId: Math.random().toString(36).substring(2, 15),
+            username: null,
+            avatar: '🎭',
+            city: null,
+            onboarded: false,
+            joinedAt: Date.now()
+          };
+          currentUser = await api.createUser(newUser);
+          localStorage.setItem(USER_KEY, currentUser.userId);
+        }
+        setUser(currentUser);
+
+        // Load Posts
+        const fetchedPosts = await api.getPosts(currentUser.city || undefined);
+        setPosts(fetchedPosts);
+
+        // Load Chats
+        const fetchedChats = await api.getChats(currentUser.city || undefined);
+        setChats(fetchedChats);
+
+      } catch (error) {
+        console.error("Failed to load data:", error);
+      }
+    };
+    loadData();
+  }, []);
+
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
   const cityPosts = useMemo(() => {
+    if (!user?.city) return [];
     return posts.filter(p => p.city === user.city && p.reports < 5);
-  }, [posts, user.city]);
+  }, [posts, user?.city]);
 
   const sortedPosts = useMemo(() => {
     const list = [...cityPosts];
@@ -69,18 +118,33 @@ const App: React.FC = () => {
     return list;
   }, [cityPosts, activeTab]);
 
-  const handleOnboard = (username: string, city: string) => {
-    const newUser = { ...user, username, city, onboarded: true };
-    setUser(newUser);
-    saveUser(newUser);
+  const handleOnboard = async (username: string, city: string) => {
+    if (!user) return;
+    const updatedUser = { ...user, username, city, onboarded: true };
+    try {
+      const savedUser = await api.createUser(updatedUser); // Update essentially
+      setUser(savedUser);
+      // Refresh posts/chats for new city
+      const fetchedPosts = await api.getPosts(city);
+      setPosts(fetchedPosts);
+      const fetchedChats = await api.getChats(city);
+      setChats(fetchedChats);
+    } catch (error) {
+      console.error("Onboarding failed:", error);
+    }
   };
 
-  const handleUpdateUser = (newUser: UserState) => {
-    setUser(newUser);
-    saveUser(newUser);
+  const handleUpdateUser = async (newUser: UserState) => {
+    try {
+        const savedUser = await api.createUser(newUser);
+        setUser(savedUser);
+    } catch (error) {
+        console.error("Update user failed:", error);
+    }
   };
 
-  const handleCreatePost = (text: string, category: Category) => {
+  const handleCreatePost = async (text: string, category: Category) => {
+    if (!user) return;
     const newPost: Post = {
       id: Math.random().toString(36).substring(2, 9),
       city: user.city!,
@@ -89,19 +153,35 @@ const App: React.FC = () => {
       text,
       category,
       timestamp: Date.now(),
-      upvotes: 1,
+      upvotes: 0,
       downvotes: 0,
       reports: 0,
-      votedBy: { [user.userId]: 'up' }
+      votedBy: {}
     };
-    const updatedPosts = [newPost, ...posts];
-    setPosts(updatedPosts);
-    savePosts(updatedPosts);
-    setIsPosting(false);
-    setCurrentNav('home');
+
+    try {
+        const savedPost = await api.createPost(newPost);
+
+        // Auto-vote up by author
+        await api.votePost(savedPost.id, user.userId, 'up');
+
+        // Construct post state with correct vote
+        const postForState: Post = {
+            ...savedPost,
+            upvotes: 1,
+            votedBy: { [user.userId]: 'up' }
+        };
+
+        setPosts([postForState, ...posts]);
+        setIsPosting(false);
+        setCurrentNav('home');
+    } catch (error) {
+        console.error("Create post failed:", error);
+    }
   };
 
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
+    if (!user) return;
     const newMessage: ChatMessage = {
       id: Math.random().toString(36).substring(2, 9),
       sender: user.username!,
@@ -110,12 +190,18 @@ const App: React.FC = () => {
       timestamp: Date.now(),
       city: user.city!
     };
-    const updatedChats = [...chats, newMessage];
-    setChats(updatedChats);
-    saveChats(updatedChats);
+    try {
+        await api.createChat(newMessage);
+        setChats([...chats, newMessage]);
+    } catch (error) {
+        console.error("Send message failed:", error);
+    }
   };
 
-  const handleVote = (postId: string, type: 'up' | 'down') => {
+  const handleVote = async (postId: string, type: 'up' | 'down') => {
+    if (!user) return;
+
+    // Optimistic Update
     const updatedPosts = posts.map(p => {
       if (p.id !== postId) return p;
       const currentVote = p.votedBy[user.userId];
@@ -134,14 +220,35 @@ const App: React.FC = () => {
       }
     });
     setPosts(updatedPosts);
-    savePosts(updatedPosts);
+
+    try {
+        await api.votePost(postId, user.userId, type);
+    } catch (error) {
+        console.error("Vote failed:", error);
+        // Revert? For now, just log.
+    }
   };
 
-  const handleReport = (postId: string) => {
+  const handleReport = async (postId: string) => {
+    if (!user) return;
+    // Optimistic update
     const updatedPosts = posts.map(p => p.id === postId ? { ...p, reports: p.reports + 1 } : p);
     setPosts(updatedPosts);
-    savePosts(updatedPosts);
+
+    try {
+        await api.reportPost(postId);
+    } catch (error) {
+        console.error("Report failed:", error);
+    }
   };
+
+  if (!user) {
+     return (
+        <div className="flex flex-col items-center justify-center min-h-screen bg-background dark:bg-background-dark text-accent">
+            <Activity size={48} className="animate-pulse" />
+        </div>
+     );
+  }
 
   if (!user.onboarded) {
     return <Onboarding onComplete={handleOnboard} />;
