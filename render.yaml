@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: tellme
+    runtime: docker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tellme-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+
+databases:
+  - name: tellme-db
+    databaseName: tellme
+    user: tellme
