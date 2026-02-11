@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>tellme | Anonymous Sector</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #A855F7;
+      --accent-glow: rgba(168, 85, 247, 0.4);
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Ultra-Refined Grain */
+    .grain-overlay::before {
+      content: "";
+      position: fixed;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.015;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      animation: noise-move 0.2s infinite steps(2);
+    }
+    .light .grain-overlay::before { opacity: 0.01; }
+
+    @keyframes noise-move {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(1%, 1%); }
+    }
+
+    .glass {
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+    .dark .glass {
+      background: rgba(8, 8, 10, 0.75);
+      border: 0.5px solid rgba(255, 255, 255, 0.08);
+    }
+    .light .glass {
+      background: rgba(255, 255, 255, 0.82);
+      border: 0.5px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+    }
+
+    .obsidian-card {
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dark .obsidian-card {
+      background: linear-gradient(165deg, rgba(20, 20, 25, 1) 0%, rgba(5, 5, 8, 1) 100%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.05);
+    }
+    .light .obsidian-card {
+      background: #FFFFFF;
+      box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.05);
+      border: 1px solid rgba(0, 0, 0, 0.02);
+    }
+
+    /* Tab Liquid Indicator */
+    .nav-indicator {
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      transition: background-color 0.4s ease, border-color 0.4s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            background: {
+              DEFAULT: '#FDFDFF',
+              dark: '#000000'
+            },
+            foreground: {
+              DEFAULT: '#1A1A2E',
+              dark: '#FFFFFF'
+            },
+            card: {
+              DEFAULT: '#FFFFFF',
+              dark: '#0A0A0B'
+            },
+            accent: '#A855F7',
+            electric: '#3B82F6',
+            success: '#10B981',
+            danger: '#F43F5E',
+            muted: {
+              DEFAULT: '#F4F7FB',
+              dark: '#111114'
+            },
+            border: {
+              DEFAULT: '#EDF2F7',
+              dark: '#1A1A1E'
+            }
+          },
+          borderRadius: {
+            '4xl': '32px',
+            '5xl': '40px',
+            '6xl': '56px',
+          }
+        }
+      }
+    }
+  </script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@19.0.0",
+    "react/": "https://esm.sh/react@19.0.0/",
+    "react-dom": "https://esm.sh/react-dom@19.0.0",
+    "react-dom/": "https://esm.sh/react-dom@19.0.0/",
+    "lucide-react": "https://esm.sh/lucide-react@0.463.0?deps=react@19.0.0",
+    "framer-motion": "https://esm.sh/framer-motion@11.11.17?deps=react@19.0.0",
+    "clsx": "https://esm.sh/clsx@2.1.1",
+    "tailwind-merge": "https://esm.sh/tailwind-merge@2.5.5",
+    "usehooks-ts": "https://esm.sh/usehooks-ts@3.1.0?deps=react@19.0.0",
+    "@google/genai": "https://esm.sh/@google/genai@1.3.0"
+  }
+}
+</script>
+</head>
+<body class="bg-background dark:bg-background-dark text-foreground dark:text-foreground-dark antialiased grain-overlay overflow-x-hidden selection:bg-accent/30">
+  <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

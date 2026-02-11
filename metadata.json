@@ -1,0 +1,7 @@
+{
+  "name": "tellme",
+  "description": "Your city. Your secrets. Your truth. A city-based anonymous gossip & confession app.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
